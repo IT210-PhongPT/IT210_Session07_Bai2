@@ -1,0 +1,59 @@
+===================================================================
+  PHÂN TÍCH LỖI - BÀI 2: TỐI ƯU HÓA FORM DROPDOWN VỚI @ModelAttribute
+  Package: com.re.session07_bai1
+  Framework: Spring Web MVC (không dùng Spring Boot)
+===================================================================
+
+-------------------------------------------------------------------
+PHẦN 1 - PHÂN TÍCH LOGIC
+-------------------------------------------------------------------
+
+VI PHẠM NGUYÊN TẮC:
+  Đoạn code lặp lại 3 lần:
+      List<String> categories = Arrays.asList("Món chính", "Đồ uống", "Tráng miệng", "Topping");
+      model.addAttribute("categories", categories);
+
+  Vi phạm nguyên tắc DRY - "Don't Repeat Yourself".
+  Nguyên tắc này phát biểu: mỗi một đơn vị kiến thức/logic
+  chỉ nên tồn tại duy nhất một lần trong toàn bộ hệ thống.
+
+RỦI RO BẢO TRÌ KHI MỞ RỘNG LÊN 20 TRANG:
+  1. Nếu cần thêm nhóm mới (ví dụ: "Combo"), lập trình viên phải
+     tìm và sửa tại 20 chỗ khác nhau → dễ bỏ sót → dữ liệu không nhất quán
+     giữa các trang (trang Add có "Combo", trang Search không có).
+
+  2. Nếu đổi nguồn dữ liệu từ hardcode sang gọi database (Service layer),
+     phải sửa logic gọi DB tại 20 hàm → tốn công, dễ sai.
+
+  3. Code review khó, file Controller phình to vô nghĩa, khó đọc.
+
+
+-------------------------------------------------------------------
+PHẦN 2 - GIẢI PHÁP: METHOD-LEVEL @ModelAttribute
+-------------------------------------------------------------------
+
+CƠ CHẾ HOẠT ĐỘNG:
+  Khi đặt @ModelAttribute lên một method trong Controller:
+  - Spring MVC gọi method đó TRƯỚC KHI thực thi bất kỳ
+    handler method (@GetMapping/@PostMapping...) nào trong cùng Controller.
+  - Giá trị trả về tự động được đưa vào Model với key
+    được chỉ định trong @ModelAttribute("tên_key").
+  - Tất cả các View của Controller đó đều nhận được attribute này
+    mà không cần handler method tự add vào Model.
+
+CODE ĐÃ SỬA (DishController.java):
+
+  @ModelAttribute("categories")
+  public List<String> populateCategories() {
+      return Arrays.asList("Món chính", "Đồ uống", "Tráng miệng", "Topping");
+  }
+
+  → 3 handler method (showAddForm, showEditForm, showSearchPage)
+    đều không cần gọi model.addAttribute("categories", ...) nữa.
+  → Thymeleaf/JSP vẫn dùng bình thường: ${categories}
+
+SO SÁNH TRƯỚC VÀ SAU:
+  Trước: Logic lấy categories viết 3 lần → vi phạm DRY
+  Sau:   Logic lấy categories viết 1 lần → đúng DRY, dễ bảo trì
+
+===================================================================
